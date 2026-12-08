@@ -194,7 +194,10 @@ document.getElementById('cats').addEventListener('input',e=>{
 async function fillTemplate(ExcelJS, buf, q, logoB64){
   const wb=new ExcelJS.Workbook();
   await wb.xlsx.load(buf);
+  // 範本帶有指向外部活頁簿的名稱定義；ExcelJS 會丟掉外部連結，留下這些名稱會讓 Excel 要求修復，所以先移除
+  wb.definedNames.model=wb.definedNames.model.filter(d=>!(d.ranges||[]).some(r=>/\[\d+\]|#REF!/.test(r)));
   const ws=wb.getWorksheet('報價單')||wb.worksheets[0];
+  ws.pageSetup.printArea='A$1:G$42';
   if(logoB64){const id=wb.addImage({base64:logoB64,extension:'png'}); ws.addImage(id,{tl:{col:2.6,row:0.05},ext:{width:210,height:84},editAs:'oneCell'});}
   const set=(a,v)=>{ws.getCell(a).value=v;};
   set('B4',q.client.name||''); set('B5',q.client.contact||''); set('B6',q.client.phone||''); set('B7',q.client.taxid||'');
