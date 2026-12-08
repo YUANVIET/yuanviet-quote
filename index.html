@@ -190,54 +190,73 @@ document.getElementById('cats').addEventListener('input',e=>{
   s[f]=f==='note'?e.target.value:(+e.target.value||0);save();render();
 });
 
-// 由程式從頭產生報價單 Excel（不載入舊範本，避免 Excel 開檔要求修復）
+// 由程式從頭產生報價單 Excel（版面比照「報價單範例.xls」，不載入舊範本，避免 Excel 開檔要求修復）
+const XBOX_L='iVBORw0KGgoAAAANSUhEUgAAANwAAADwCAIAAADkVp2bAAAEcUlEQVR42u3bTUojWwCG4TrRYYEgGTm3Ri7CzNykY12A04BrCbqGkEr99CDQ2I1JdyutX1HPM7pc+3AhvFT18eYrDw8Pbdv2fV+9p5Sy2+2aplmtVsMwLBaLnz/quu7x8bFt21KKs85+8uw4jqWUzWazXq/P27a9ublZLpfHDvd9X9f14Z/f/ujs7Oz29nYYhuoIZ539wNmqqsr9/f3d3d3V1VUF3+eXJ2UpZb/fj+N4+LfH/vSxH/3Nf8lZZ//p7Pnh+Xn42bt/4thfC07/yFlnP3x24cVBGlEiShAlooRPR/n2F/EQUeR2uz3xm3f4SsMwbLfbRdM0h//bA9+uruumacoff/MOX/0GH4ZBl4QYx3EYBk9K8p6UPgJECaJkclF2XeevleRcdLquO7u+vr68vLy4uDj2JV/4mhxLKS8vL09PT4vD1859KISkud/vF56ORCmluOjg9g2iRJQgSkQJomR+UdroEFekjQ45bHSIY6ND6hvcRoccNjqkPil9BIgSRMnkorTRIeqiY6NDUI42OoSmaaNDHBsd3L5BlIgSRIkoQZTMMkobHeKKtNEhh40OcWx0SH2D2+iQw0aH1CeljwBRgiiZXJQ2OkRddGx0CMrRRofQNG10iGOjg9s3iBJRgigRJYiSWUZpo0NckTY65LDRIY6NDqlvcBsdctjokPqk9BEgShAlk4vSRoeoi46NDkE52ugQmqaNDnFsdHD7BlEiShAlogRRMssobXSIK9JGhxw2OsSx0SH1DW6jQw4bHVKflD4CRAmiZHJR2ugQddGx0SEoRxsdQtO00SGOjQ5u3yBKRAmiRJQgSmYZpY0OcUXa6JDDRoc4NjqkvsFtdMhho0Pqk9JHgChBlEwuShsdoi46NjoE5WijQ2iaNjrEsdHB7RtEiShBlIgSRMkso7TRIa5IGx1y2OgQx0aH1De4jQ45bHRIfVL6CBAliJLJRWmjQ9RFx0aHoBxtdAhN00aHODY6uH2DKBEliBJRgiiZZZQ2OsQVaaNDDhsd4tjokPoGt9Ehh40OqU9KHwGiBFEyuShtdIi66NjoEJSjjQ6hadroEMdGB7dvECWiBFEiShAls4zSRoe4Im10yGGjQxwbHVLf4DY65LDRIfVJ6SNAlCBKJheljQ5RFx0bHYJytNEhNE0bHeLY6OD2DaJElCBKRAmiZJZR2ugQV6SNDjlsdIhjo0PqG9xGhxw2OqQ+KX0EiBJEyeSitNEh6qJjo0NQjjY6hKZpo0McGx3cvkGUiBJEiShBlMwyShsd4oq00SGHjQ5xbHRIfYPb6JDDRofUJ6WPAFGCKJlclDY6RF10bHQIytFGh9A0bXSIY6OD2zeIElGCKBEliJJZRmmjQ1yRNjrksNEhjo0OqW9wGx1y2OgQ6vyPUR6+6Pbul4mcdfZ/nPWkJO9JudlsTvy4lNL3fV3Xy+Xyt6+mj+P4+vp64tdJzjr7gbNVVZ2v1+vTUe52u6ZpVqvVb4f7vn9+fm7b9tjXhJ119gNnq6r6AWn8y4bUNj2MAAAAAElFTkSuQmCC',XBOX_S='iVBORw0KGgoAAAANSUhEUgAAAIQAAACiCAIAAAAP0/LbAAADPklEQVR42u2ZzWrqUBRGs5ODo0BBMijFaTMQX8JH7ailYx+gj1BE+gR1VpyKyfnpQLgUMZpwufW7Ya1p2Fpc9Zwty56fn5umCSFk5zCzw+FQ1/VyuYwx5nn+55H3/uXlpWkaM2P2L2eLophMJvb09LRYLKqq6nqDEEJZllVVpZR+vlZKabvdxhizDpjtP/v19bXZbJz3/v7+/uHhIbvGiVUzm81mWT+YvTzrnHt/f3dm1rZtSulE5k+rZtb16PLfxOzV2eNI27Zm5o7ejvNnX6XrmLv8iNlBj45P8wxkQAYyABnIgN4yfv5QhBub2O/3F34Zwu8QY9zv93ld12VZ8nHclrIs67q2q78q4fdOqhgjPm5OSinGyDeD1RaQgQzoLcN7z7WhcIF774vHx8fpdHp3d9cVl+BfazCzz8/P1WqVHzMfH8rNlbRtm/NtEMHMuMDZpgAZyABkIAOQMRYZNHAhEzRwBWjgQtDA9U4qGrgCNHBWW0AGMmCgDBq4yAVOA5fQQAOXU0IDF4IGzjYFyEAGIAMZgIwRyaCBC5mggStAAxeCBq53UtHAFaCBs9oCMpABA2XQwEUucBq4hAYauJwSGrgQNHC2KUAGMgAZyABkjEgGDVzIBA1cARq4EDRwvZOKBq4ADZzVFpCBDBgogwYucoHTwCU00MDllNDAhaCBs00BMpAByEAGIGNEMmjgQiZo4ArQwIWggeudVDRwBWjgrLaADGTAQBk0cJELnAYuoYEGLqeEBi4EDZxtCpCBDEAGMgAZI5JBAxcyQQNXgAYuBA1c76SigStAA2e1BWQgAwbKoIGLXOA0cAkNNHA5JTRwIWjgbFOADGQAMpAByBiRDBq4kAkauAI0cCFo4HonFQ1cARo4qy0gAxkwUAYNXOQCp4FLaKCByymhgQtBA2ebAmQgA5CBDEDGiGTQwIVM0MAVoIELQQPXO6lo4ArQwFltARn/Be54YF0+zszsbPa4esQx23/WzKxtW+cc/5U3x3vvXl9f5/P5dDrt0hVCKMuyqqqTSJ5S2m63F34wMtt/drfbfXx8uCzL1ut1CKHrDQ6HQ13Xy+Xy5A1CCG9vb03TdIVbZvvPFkXhnPsGk7rfOTb4z/sAAAAASUVORK5CYII=';
 async function buildXlsx(ExcelJS, q){
   const wb=new ExcelJS.Workbook();wb.creator='元越有限公司';wb.views=[{x:0,y:0,width:10000,height:20000,firstSheet:0,activeTab:0,visibility:'visible'}];
   const ws=wb.addWorksheet('報價單',{views:[{showGridLines:false}]});
-  ws.columns=[14.2,27.4,7.4,7.4,14.6,20.8,44].map(w=>({width:w}));
-  const PUR='FF800080',thin={style:'thin',color:{argb:'FF000000'}},box={top:thin,left:thin,bottom:thin,right:thin};
-  const F=(o={})=>Object.assign({name:'新細明體',size:10},o);
-  const cell=(a,v,font,al)=>{const c=ws.getCell(a);if(v!==undefined)c.value=v;if(font)c.font=font;if(al)c.alignment=al;return c};
-  const mid={vertical:'middle'},ctr={horizontal:'center',vertical:'middle'},wrapL={horizontal:'left',vertical:'top',wrapText:true};
-  const boxRange=(r1,c1,r2,c2)=>{for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)ws.getCell(r,c).border=box};
-  // 抬頭
-  ws.mergeCells('A1:G1');ws.getRow(1).height=48;
-  cell('A1','元越數位行銷　YuanViet',F({size:16,bold:true,color:{argb:PUR}}),ctr);
-  ws.mergeCells('A2:G3');cell('A2','數位行銷報價單'+(q.proj?'　'+q.proj:''),F({size:14,bold:true}),ctr);
-  ws.getCell('A2').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFFCC'}};boxRange(2,1,3,7);
-  // 客戶與單據資料
+  ws.columns=[14.21,27.43,7.43,7.43,14.55,20.77,43.99].map(w=>({width:w}));
+  const T={style:'thin',color:{argb:'FF000000'}},MING='新細明體',KAI='標楷體';
+  const ACC='_($* #,##0_);_($* (#,##0);_($* "-"??_);_(@_)';
+  const WHITE={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFFFF'}};
+  const F=(o={})=>Object.assign({name:MING,size:10,color:{argb:'FF000000'}},o);
+  const C=(r,c)=>ws.getCell(r,c);
+  const bd=(r,c,s)=>{const o={};if(s.includes('l'))o.left=T;if(s.includes('r'))o.right=T;if(s.includes('t'))o.top=T;if(s.includes('b'))o.bottom=T;C(r,c).border=o};
+  const put=(r,c,v,font,al,extra={})=>{const x=C(r,c);if(v!==undefined)x.value=v;if(font)x.font=font;if(al)x.alignment=al;Object.assign(x,extra);return x};
+  const cc={horizontal:'center',vertical:'middle',wrapText:true};
+  const H=(r,h)=>{ws.getRow(r).height=h};
+  // 1. 抬頭（空白，可放公司 Logo）
+  ws.mergeCells('A1:G1');H(1,64.5);put(1,1,null,F({size:16,bold:true,color:{argb:'FFFF0000'}}),cc);for(let c=1;c<=7;c++)bd(1,c,(c==1?'l':'')+(c==7?'r':'')+'tb');
+  // 2. 標題
+  ws.mergeCells('A2:G3');H(2,15.75);H(3,15);put(2,1,'數位行銷報價單',F({size:14}),cc,{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFFCC'}}});
+  for(let r=2;r<=3;r++)for(let c=1;c<=7;c++)bd(r,c,(c==1?'l':'')+(c==7?'r':'')+(r==2?'t':'')+(r==3?'b':''));
+  // 3. 客戶與單據資料
   const info=[['客戶名稱',q.client.name,'單據編號',q.no],['聯絡人',q.client.contact,'開單日期',q.date],['客戶電話',q.client.phone,'專案人員',q.staff],['統編',q.client.taxid,'聯絡電話',q.staffPhone]];
-  info.forEach((x,i)=>{const r=4+i;ws.getRow(r).height=21;ws.mergeCells(r,2,r,4);ws.mergeCells(r,6,r,7);
-    cell('A'+r,x[0],F({bold:true}),mid);cell('B'+r,x[1]||'',F(),mid);cell('E'+r,x[2],F({bold:true}),mid);cell('F'+r,x[3]||'',F(),mid);});
-  boxRange(4,1,7,7);
-  // 表頭
-  const H=8;ws.getRow(H).height=20;
-  ['項次','內容','單位','數量','單價','價格','備註（未稅）'].forEach((v,i)=>{const c=ws.getCell(H,i+1);c.value=v;c.font=F({bold:true,color:{argb:'FFFFFFFF'}});c.alignment=ctr;c.fill={type:'pattern',pattern:'solid',fgColor:{argb:PUR}};c.border=box});
-  // 項目
-  let r=H+1;
-  for(const x of q.rows){const row=ws.getRow(r),cat=x.type==='cat';
-    const v=cat?[x.no,x.name,null,null,null,null,null]:[null,x.name||'',x.unit||null,x.qty==null?null:x.qty,x.price==null?(x.qty==null?null:'套裝'):x.price,x.amount==null?null:x.amount,x.note||null];
-    v.forEach((val,i)=>{const c=row.getCell(i+1);c.value=val;c.font=F({bold:cat});c.border=box;
-      c.alignment=i===1?{horizontal:'left',vertical:'middle',wrapText:true,indent:cat?0:1}:i===6?{horizontal:'left',vertical:'middle',wrapText:true}:(i>=3&&i<=5)?{horizontal:'right',vertical:'middle'}:ctr;
-      if(i>=3&&i<=5&&typeof val==='number')c.numFmt='#,##0';
-      if(cat)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3E8F3'}};});
-    const len=Math.max((x.note||'').length/30,(x.name||'').length/16);row.height=Math.min(Math.max(18,Math.ceil(len)*14),90);
+  info.forEach((x,i)=>{const r=4+i;H(r,21);ws.mergeCells(r,2,r,4);ws.mergeCells(r,6,r,7);
+    put(r,1,x[0],F(),{horizontal:'left',vertical:'middle'});put(r,2,x[1]||'',F(),cc);put(r,5,x[2],F(),{vertical:'middle'});put(r,6,x[3]||'',F(),cc);
+    for(let c=1;c<=7;c++)bd(r,c,'lrtb');});
+  // 4. 表頭
+  H(8,18.6);['','內容','單位','數量','單價','價格','活動執行方案，專案優惠價(未稅)'].forEach((v,i)=>put(8,i+1,v,F({bold:true,color:{argb:'FFFFFFFF'}}),cc,{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF800080'}},border:{left:T,right:T,top:T}}));
+  // 5. 項目
+  let r=9;
+  for(const x of q.rows){const cat=x.type==='cat';
+    const v=cat?[String(x.no),x.name,null,null,null,null,null]:[null,x.name||'',x.unit||null,x.qty==null?null:x.qty,x.price==null?(x.qty==null?null:'套裝'):x.price,x.amount==null?null:x.amount,x.note||null];
+    v.forEach((val,i)=>{const c=i+1;put(r,c,val,F({bold:cat}),c==7&&!cat?{horizontal:'left',vertical:'middle',wrapText:true}:cc,{fill:WHITE});
+      if(c==4)C(r,c).numFmt='0_ ';if(c==5||c==6)C(r,c).numFmt=ACC;
+      bd(r,c,(c==1?'l':'')+(c==7?'r':'')+(cat&&c>1?'t':'')+(!cat&&c>1?'b':''));});
+    const lines=Math.max(Math.ceil((x.note||'').length/28),Math.ceil((x.name||'').length/15),1);H(r,lines>1?Math.min(13.8*lines,90):15.6);
     r++;}
-  // 合計
-  const tot=[['小計',q.subtotal],[`稅金（${q.taxRate?Math.round(q.taxRate*100)+'%':'未稅'}）`,q.tax],['總價',q.total]];
-  tot.forEach(([k,val],i)=>{ws.mergeCells(r,1,r,5);cell('A'+r,k,F({name:'標楷體',bold:true}),{horizontal:'right',vertical:'middle'});
-    const c=cell('F'+r,val,F({name:'標楷體',bold:i===2,size:i===2?12:10}),{horizontal:'right',vertical:'middle'});c.numFmt='#,##0';
-    if(i===2)cell('G'+r,'新台幣'+q.upper+'元整',F({name:'標楷體'}),{horizontal:'left',vertical:'middle',wrapText:true});
-    for(let k=1;k<=7;k++)ws.getCell(r,k).border=box;ws.getRow(r).height=20;r++;});
-  // 摘要與合約聲明
-  const para=(title,arr,num)=>{r++;cell('A'+r,title,F({name:'標楷體',size:12,bold:true}),mid);ws.getRow(r).height=20;r++;
-    arr.forEach((t,i)=>{ws.mergeCells(r,2,r,7);cell('B'+r,(num?(i+1)+'. ':'● ')+t,F({name:'標楷體'}),wrapL);ws.getRow(r).height=Math.max(15,Math.ceil(t.length/70)*14);r++;});};
-  para('摘要',q.terms,true);para('合約聲明',q.decl,false);
-  // 用印欄
-  r++;ws.mergeCells(r,1,r,4);ws.mergeCells(r,5,r,7);ws.getRow(r).height=110;
-  cell('A'+r,`甲方：\n公司名稱：${q.client.name||''}\n地址：${q.client.addr||''}\n統編：${q.client.taxid||''}\n負責人：${q.client.owner||''}\n\n用印：`,F({name:'標楷體'}),wrapL);
-  cell('E'+r,q.partyB,F({name:'標楷體'}),wrapL);boxRange(r,1,r,7);
-  ws.pageSetup={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.3,right:0.3,top:0.4,bottom:0.4,header:0.2,footer:0.2}};
+  // 6. 小計 / 稅金 / 總價
+  const tot=[['小計',q.subtotal],[q.taxRate?`稅金(${Math.round(q.taxRate*100)}%)`:'稅金(未稅)',q.tax],['總價',q.total]];
+  tot.forEach(([k,val],i)=>{const last=i==2;H(r,last?16.2:15.6);
+    for(let c=1;c<=7;c++){put(r,c,null,F(),cc,{fill:WHITE});bd(r,c,(c==1?'l':'')+(c==7?'r':'')+(last?'b':''));}
+    put(r,2,k);put(r,6,val,F(last?{bold:true,color:{argb:'FFFF0000'}}:{}),cc).numFmt=ACC;
+    if(last)put(r,7,'新台幣'+q.upper+'元整',F({name:'細明體'}),{horizontal:'left',vertical:'middle',wrapText:true});
+    r++;});
+  // 7. 摘要
+  const est=(arr,cpl,lh)=>arr.reduce((a,t)=>a+Math.max(1,Math.ceil(t.length/cpl)),0)*lh+8;
+  H(r,16.2);put(r,1,'摘要',F({size:12,bold:true}),{horizontal:'center',vertical:'bottom'},{fill:WHITE});bd(r,1,'l');bd(r,7,'r');r++;
+  ws.mergeCells(r,2,r,7);put(r,2,q.terms.map((t,i)=>`${i+1}. ${t}`).join('\n'),F({name:KAI,size:12}),{horizontal:'left',vertical:'middle',wrapText:true});
+  bd(r,1,'l');bd(r,7,'r');H(r,Math.max(235.2,est(q.terms,58,16.2)));r++;
+  // 8. 合約聲明
+  ws.mergeCells(r,1,r,7);H(r,16.8);put(r,1,'合約聲明',F({size:12,bold:true}),{horizontal:'center',vertical:'middle'});for(let c=1;c<=7;c++)bd(r,c,(c==1?'l':'')+(c==7?'r':'')+'tb');r++;
+  ws.mergeCells(r,2,r,7);put(r,2,q.decl.map(t=>'● '+t).join('\n'),F({size:12}),{horizontal:'left',vertical:'middle',wrapText:true});
+  bd(r,1,'l');bd(r,7,'r');H(r,Math.max(212.4,est(q.decl,58,16.2)));r++;
+  H(r,15.6);bd(r,1,'l');bd(r,7,'r');r++;
+  // 9. 甲乙方
+  const sr=r;H(r,93);ws.mergeCells(r,2,r,5);ws.mergeCells(r,6,r,7);
+  const top={horizontal:'left',vertical:'top',wrapText:true};
+  put(r,2,`甲方︰\n公司名稱: ${q.client.name||''}\n地址︰${q.client.addr||''}\n統編︰${q.client.taxid||''}\n負責人︰${q.client.owner||''}`,F({size:12}),top);
+  put(r,6,'乙方︰\n公司名稱: 元越有限公司\n地址︰桃園市中壢區環西路二段 352 之 13 號 2 樓\n統編︰69750219\n負責人︰紀元',F({size:12}),top);
+  bd(r,1,'l');bd(r,7,'r');r++;
+  H(r,91.8);for(let c=1;c<=7;c++)bd(r,c,(c==1?'l':'')+(c==7?'r':'')+'b');
+  // 用印虛線框
+  const L=wb.addImage({base64:XBOX_L,extension:'png'}),S=wb.addImage({base64:XBOX_S,extension:'png'});
+  ws.addImage(L,{tl:{col:0.99,row:r-1},ext:{width:105,height:120},editAs:'oneCell'});
+  ws.addImage(S,{tl:{col:1.69,row:r-1+0.31},ext:{width:66,height:81},editAs:'oneCell'});
+  ws.addImage(L,{tl:{col:5,row:r-1},ext:{width:117,height:115},editAs:'oneCell'});
+  ws.addImage(S,{tl:{col:6.01,row:r-1+0.31},ext:{width:66,height:81},editAs:'oneCell'});
+  ws.pageSetup={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:q.rows.length<=24?1:0,horizontalCentered:true,margins:{left:0.25,right:0.25,top:0.2,bottom:0.2,header:0.1,footer:0.1}};
   return await wb.xlsx.writeBuffer();
 }
 
