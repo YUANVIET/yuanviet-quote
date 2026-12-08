@@ -294,13 +294,17 @@ const fname=ext=>`${S.f.no}_${(S.f.client||S.f.proj||'報價單').replace(/[\\/:
 async function saveFile(name,data){
   try{const u=URL.createObjectURL(data);const k=document.createElement('a');k.href=u;k.download=name;document.body.appendChild(k);k.click();document.body.removeChild(k);setTimeout(()=>URL.revokeObjectURL(u),4000);status('已下載 '+name)}catch(e){status('下載失敗：'+(e.message||e))}
 }
+// html2canvas cannot parse oklch(): convert to rgb in the cloned document before rendering
+const _ok={};const _okc=document.createElement('canvas');_okc.width=_okc.height=1;const _okx=_okc.getContext('2d',{willReadFrequently:true});
+function okRgb(m){if(_ok[m])return _ok[m];_okx.clearRect(0,0,1,1);_okx.fillStyle='#000';_okx.fillStyle=m;_okx.fillRect(0,0,1,1);const d=_okx.getImageData(0,0,1,1).data;return _ok[m]=`rgba(${d[0]},${d[1]},${d[2]},${(d[3]/255).toFixed(3)})`}
+function fixOklch(doc){const re=/oklch\([^)]*\)/g;doc.querySelectorAll('style').forEach(t=>{if(t.textContent.includes('oklch'))t.textContent=t.textContent.replace(re,okRgb)});doc.querySelectorAll('[style*="oklch"]').forEach(e=>e.setAttribute('style',e.getAttribute('style').replace(re,okRgb)))}
 async function busy(btn,fn){btn.disabled=true;try{await fn()}catch(e){status('發生錯誤：'+(e.message||e))}btn.disabled=false}
 
 document.getElementById('bPdf').addEventListener('click',e=>busy(e.currentTarget,async()=>{
   if(!totals().L.length){status('請先勾選至少一個項目');return}
   status('產生 PDF 中…');await ensureNo();
   const el=document.getElementById('paper');const z=el.style.zoom;el.style.zoom='1';
-  let cv;try{cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',width:794,windowWidth:900})}finally{el.style.zoom=z}
+  let cv;try{cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',width:794,windowWidth:900,onclone:fixOklch})}finally{el.style.zoom=z}
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'pt',format:'a4'});
   const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
   const pxPerPage=Math.floor(cv.width*ph/pw);
