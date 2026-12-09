@@ -67,7 +67,7 @@ details.cat summary::after{content:"＋";color:var(--muted)}details.cat[open] su
 .sum{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 0 0;margin-top:8px;border-top:1px solid var(--line)}
 .sum strong{font:700 clamp(24px,3vw,32px) "Space Grotesk"}
 #status{font-size:14px;color:var(--muted);min-height:22px}
-#hist button{width:100%;text-align:start;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
+.hrow{display:flex;gap:6px;margin-bottom:6px}.hrow .ld{flex:1;min-width:0;text-align:start;display:flex;justify-content:space-between;gap:10px}.hrow .ld span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow .dl{flex:none;padding:0 12px}.hrow .dl.sure{background:#b3261e;border-color:#b3261e}.adm{display:flex;gap:8px;flex-wrap:wrap;margin:0}.adm input{flex:1 1 130px;min-width:0}.adm button{flex:none}#addAdmForm{margin-top:8px}.admbar{display:flex;gap:14px;align-items:center;font-size:14px;flex-wrap:wrap}.admbar a{color:inherit}#histQ{margin-bottom:8px}
 /* paper: always print colours */
 .paperwrap{position:sticky;top:84px}
 .paperscroll{overflow:auto;max-height:calc(100vh - 110px);border-radius:12px;background:oklch(30% .03 290);padding:16px}
@@ -122,12 +122,18 @@ details.cat summary::after{content:"＋";color:var(--muted)}details.cat[open] su
     <div id="status" role="status"></div>
   </div>
   <div class="panel hist">
-    <h2>已開立的報價單</h2>
+    <h2>共用流水號</h2>
     <form class="cloud" id="keyForm" autocomplete="off"><input id="teamKey" type="password" autocomplete="off" placeholder="輸入團隊密碼後按 Enter 或「連線」" aria-label="團隊密碼"><button type="button" id="bEye" title="顯示／隱藏密碼" aria-label="顯示或隱藏密碼">顯示</button><button type="submit" id="bKey">連線</button></form>
     <button type="button" id="bSetup" hidden>設為團隊密碼</button>
     <div id="cloudOk" class="cloudok" hidden>● 已連線共用試算表 <a href="#" id="bReKey">更換密碼</a></div>
     <p id="cloudInfo" class="meta" style="margin:6px 0 10px;color:var(--muted)"></p>
-    <div id="hist"><p class="meta" style="color:var(--muted);margin:0">下載報價單時會自動取號並存在這裡，之後可以點開修改。</p></div>
+    <h2 style="margin-top:18px">報價紀錄（管理員）</h2>
+    <form class="adm" id="admForm" autocomplete="on"><input id="admUser" autocomplete="username" placeholder="管理員帳號" aria-label="管理員帳號"><input id="admPass" type="password" autocomplete="current-password" placeholder="密碼" aria-label="管理員密碼"><button type="submit" id="bAdm">登入</button></form>
+    <div id="admBar" class="admbar" hidden><span>已登入：<b id="admWho"></b></span><a href="#" id="bAddAdm">新增管理員</a><a href="#" id="bLogout">登出</a></div>
+    <form class="adm" id="addAdmForm" autocomplete="off" hidden><input id="newUser" autocomplete="off" placeholder="新帳號（英數字）" aria-label="新管理員帳號"><input id="newPass" type="password" autocomplete="new-password" placeholder="新密碼（至少 8 字）" aria-label="新管理員密碼"><button type="submit">建立</button></form>
+    <p id="admInfo" class="meta" style="margin:6px 0 10px;color:var(--muted)">已開立的報價單都存在雲端資料庫，需管理員登入才能查看、載入或刪除。</p>
+    <input id="histQ" type="search" placeholder="搜尋單據編號、客戶、人員" aria-label="搜尋報價紀錄" hidden>
+    <div id="hist"></div>
   </div>
 </section>
 <section class="paperwrap" aria-label="報價單預覽">
@@ -168,8 +174,9 @@ document.getElementById('disc').addEventListener('input',e=>{S.disc=Math.max(0,+
 const cats=[...new Set(CAT.map(x=>x.cat))];
 const PKG={A00:['A01','A02','A03','A05','A06'],B00:['B01','B02','B03','B04','B05']};// 套裝內含項目
 const inPkg=id=>Object.keys(PKG).find(p=>S.sel[p]&&PKG[p].includes(id));
+const PKG_FULL={B00:48000};// 內含項目全選時的優惠價；取消任一項就用原價扣除
 const pkgOff=p=>PKG[p].filter(c=>!S.sel[c]).reduce((a,c)=>a+(byId[c].qty||0)*(byId[c].price||0),0);
-const amt=(it,s)=>{if(PKG[it.id])return Math.max(0,(+s.price||0)-pkgOff(it.id));if(inPkg(it.id))return 0;return it.pkg?(+s.price||0):(+s.qty||0)*(+s.price||0)};
+const amt=(it,s)=>{if(PKG[it.id]){const off=pkgOff(it.id);if(!off&&PKG_FULL[it.id]&&(+s.price||0)===it.price)return PKG_FULL[it.id];return Math.max(0,(+s.price||0)-off)}if(inPkg(it.id))return 0;return it.pkg?(+s.price||0):(+s.qty||0)*(+s.price||0)};
 function drawCats(){
   const q=document.getElementById('search').value.trim().toLowerCase();
   document.getElementById('cats').innerHTML=cats.map(c=>{
@@ -340,25 +347,66 @@ async function nextNo(){
 }
 async function ensureNo(){
   if(!S.f.no){S.f.no=await nextNo();document.getElementById('f_no').value=S.f.no;save();render()}
-  const rec={no:S.f.no,client:S.f.client||'',proj:S.f.proj||'',staff:S.f.staff||'',total:totals().total,at:Date.now(),state:JSON.stringify(S)};
-  try{const q=loadQ().filter(x=>x.no!==S.f.no);q.unshift(rec);localStorage.setItem(LS_Q,JSON.stringify(q.slice(0,200)))}catch(e){}
-  if(cloudOn()){try{await api('save',{quote:rec});loadHist()}catch(e){status('報價單已產生，但存到雲端失敗：'+e.message)}}
-  else{histDocs=loadQ().slice(0,30);drawHist(histDocs)}
+  const rec={no:S.f.no,client:S.f.client||'',proj:S.f.proj||'',staff:S.f.staff||'',total:totals().total,state:JSON.stringify(S)};
+  if(cloudOn()){try{await api('save',{quote:rec});if(adm)admLoad()}catch(e){status('報價單已產生，但存到雲端資料庫失敗：'+e.message)}}
 }
-function drawHist(docs){
-  const el=document.getElementById('hist');
-  if(!docs.length){el.innerHTML='<p style="color:var(--muted);margin:0">還沒有開立過的報價單。</p>';return}
-  el.innerHTML=docs.map(d=>`<button type="button" data-no="${esc(d.no)}"><span>${esc(d.no)} · ${esc(d.client||'未填客戶')}${d.staff?' · '+esc(d.staff):''}</span><span>$${fmt(+d.total||0)}</span></button>`).join('');
-}
-let histDocs=[];
+try{localStorage.removeItem(LS_Q)}catch(e){} // 舊版存在瀏覽器的紀錄一律清掉，只留在雲端
 async function loadHist(){
-  if(!cloudOn()){histDocs=loadQ().slice(0,30);drawHist(histDocs);cloudInfo(API.startsWith('https://')?'尚未連線：輸入團隊密碼後按「連線」。':'目前紀錄只存在這台電腦的瀏覽器。');return}
-  try{const j=await api('list');histDocs=j.list||[];drawHist(histDocs);cloudInfo('已連線共用試算表，流水號全公司共用。')}
-  catch(e){if(e.code==='badkey'||e.code==='nokey'||/密碼/.test(e.message)){localStorage.removeItem('yv-key');keyUI(false)}cloudInfo('雲端連線失敗：'+e.message);histDocs=loadQ().slice(0,30);drawHist(histDocs)}
+  if(!cloudOn()){cloudInfo('尚未連線：輸入團隊密碼後按 Enter 或「連線」。');return}
+  cloudInfo('已連線共用試算表，流水號全公司共用。');
 }
-document.getElementById('hist').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-no]');if(!b)return;const d=histDocs.find(x=>x.no===b.dataset.no);if(!d)return;
-  try{S=JSON.parse(d.state);save();fillFields();drawCats();render();status('已載入 '+d.no+'，修改後再下載會覆蓋同一個編號。')}catch(err){status('載入失敗')}
+// ---- 管理員：查看／刪除報價紀錄 ----
+let adm=null;try{adm=JSON.parse(sessionStorage.getItem('yv-adm')||'null')}catch(e){}
+let histDocs=[];
+const admInfo=t=>document.getElementById('admInfo').textContent=t;
+function admUI(){
+  const on=!!adm;document.getElementById('admForm').hidden=on;document.getElementById('admBar').hidden=!on;document.getElementById('histQ').hidden=!on;
+  if(!on){document.getElementById('addAdmForm').hidden=true;histDocs=[];document.getElementById('hist').innerHTML=''}
+  else document.getElementById('admWho').textContent=adm.user;
+}
+function admOut(msg){adm=null;try{sessionStorage.removeItem('yv-adm')}catch(e){}admUI();admInfo(msg||'已登出。')}
+function drawHist(){
+  const q=document.getElementById('histQ').value.trim().toLowerCase(),el=document.getElementById('hist');
+  const docs=histDocs.filter(d=>!q||(d.no+d.client+d.proj+d.staff).toLowerCase().includes(q));
+  if(!docs.length){el.innerHTML=`<p style="color:var(--muted);margin:0">${histDocs.length?'找不到符合的報價單。':'還沒有開立過的報價單。'}</p>`;return}
+  el.innerHTML=docs.map(d=>`<div class="hrow"><button type="button" class="ld" data-no="${esc(d.no)}" title="載入這張報價單"><span>${esc(d.no)} · ${esc(d.client||'未填客戶')}${d.staff?' · '+esc(d.staff):''}</span><span>$${fmt(+d.total||0)}</span></button><button type="button" class="dl" data-no="${esc(d.no)}">刪除</button></div>`).join('');
+}
+async function admLoad(){
+  if(!adm)return;admInfo('讀取報價紀錄中…');
+  try{const j=await api('list',{token:adm.token});histDocs=j.list||[];drawHist();admInfo(`共 ${histDocs.length} 張報價單。點一下可載入修改，刪除的紀錄會移到試算表「已刪除」分頁。`)}
+  catch(e){if(e.code==='nosession')admOut('登入已逾時，請重新登入。');else admInfo('讀取失敗：'+e.message)}
+}
+async function admCheck(){
+  if(adm||!API.startsWith('https://'))return;
+  try{const j=await api('admins');if(!j.has){document.getElementById('bAdm').textContent='建立帳號';admInfo('還沒有管理員帳號。輸入想用的帳號與密碼（至少 8 字）按「建立帳號」，就會成為第一位管理員。')}}catch(e){}
+}
+document.getElementById('admForm').addEventListener('submit',async e=>{
+  e.preventDefault();const u=document.getElementById('admUser'),p=document.getElementById('admPass'),b=document.getElementById('bAdm');
+  if(!u.value.trim()||!p.value){admInfo('請輸入帳號和密碼');return}
+  const setup=b.textContent==='建立帳號';b.disabled=true;const t0=b.textContent;b.textContent='處理中…';
+  try{const j=await api(setup?'adminSetup':'login',{user:u.value.trim(),pass:p.value});adm={token:j.token,user:j.user};try{sessionStorage.setItem('yv-adm',JSON.stringify(adm))}catch(e){}
+    p.value='';b.textContent='登入';admUI();await admLoad()}
+  catch(er){admInfo((setup?'建立失敗：':'登入失敗：')+er.message);p.select();b.textContent=t0}
+  finally{b.disabled=false}
+});
+document.getElementById('bLogout').addEventListener('click',async e=>{e.preventDefault();const t=adm&&adm.token;admOut('已登出。');if(t)try{await api('logout',{token:t})}catch(er){}});
+document.getElementById('bAddAdm').addEventListener('click',e=>{e.preventDefault();const f=document.getElementById('addAdmForm');f.hidden=!f.hidden;if(!f.hidden)document.getElementById('newUser').focus()});
+document.getElementById('addAdmForm').addEventListener('submit',async e=>{
+  e.preventDefault();const u=document.getElementById('newUser'),p=document.getElementById('newPass');
+  try{await api('addAdmin',{token:adm.token,newUser:u.value.trim(),newPass:p.value});admInfo('已新增管理員 '+u.value.trim()+'。');u.value='';p.value='';e.target.hidden=true}
+  catch(er){if(er.code==='nosession')admOut('登入已逾時，請重新登入。');else admInfo('新增失敗：'+er.message)}
+});
+document.getElementById('histQ').addEventListener('input',drawHist);
+document.getElementById('hist').addEventListener('click',async e=>{
+  const ld=e.target.closest('.ld'),dl=e.target.closest('.dl');
+  if(ld){const d=histDocs.find(x=>x.no===ld.dataset.no);if(!d)return;
+    try{S=JSON.parse(d.state);save();fillFields();drawCats();render();status('已載入 '+d.no+'，修改後再下載會更新同一個編號。')}catch(err){status('載入失敗')}return}
+  if(dl){
+    if(!dl.classList.contains('sure')){dl.classList.add('sure');dl.textContent='確定刪除？';setTimeout(()=>{if(dl.isConnected){dl.classList.remove('sure');dl.textContent='刪除'}},4000);return}
+    dl.disabled=true;dl.textContent='刪除中…';
+    try{await api('del',{token:adm.token,no:dl.dataset.no});status('已刪除 '+dl.dataset.no);await admLoad()}
+    catch(er){if(er.code==='nosession')admOut('登入已逾時，請重新登入。');else{admInfo('刪除失敗：'+er.message);dl.disabled=false;dl.textContent='刪除';dl.classList.remove('sure')}}
+  }
 });
 const keyUI=on=>{document.getElementById('keyForm').hidden=on;document.getElementById('cloudOk').hidden=!on;if(on)document.getElementById('bSetup').hidden=true};
 async function connect(setup){
@@ -381,7 +429,8 @@ document.getElementById('bSetup').addEventListener('click',()=>connect(true));
 document.getElementById('bEye').addEventListener('click',e=>{const i=document.getElementById('teamKey');const show=i.type==='password';i.type=show?'text':'password';e.currentTarget.textContent=show?'隱藏':'顯示'});
 document.getElementById('bReKey').addEventListener('click',e=>{e.preventDefault();localStorage.removeItem('yv-key');keyUI(false);document.getElementById('teamKey').focus();loadHist()});
 if(!API.startsWith('https://')){document.getElementById('keyForm').hidden=true}else keyUI(cloudOn());
-loadHist();
+loadHist();admUI();admCheck();if(adm)admLoad();
+if(cloudOn())api('ping').catch(e=>{if(e.code==='badkey'||e.code==='nokey'){localStorage.removeItem('yv-key');keyUI(false);cloudInfo('團隊密碼已變更，請重新輸入。')}});
 
 const fname=ext=>`${S.f.no}_${(S.f.client||S.f.proj||'報價單').replace(/[\\/:*?"<>|]/g,'')}.${ext}`;
 async function saveFile(name,data){
