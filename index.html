@@ -67,7 +67,7 @@ details.cat summary::after{content:"＋";color:var(--muted)}details.cat[open] su
 .sum{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 0 0;margin-top:8px;border-top:1px solid var(--line)}
 .sum strong{font:700 clamp(24px,3vw,32px) "Space Grotesk"}
 #status{font-size:14px;color:var(--muted);min-height:22px}
-.hist button{width:100%;text-align:start;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
+#hist button{width:100%;text-align:start;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
 /* paper: always print colours */
 .paperwrap{position:sticky;top:84px}
 .paperscroll{overflow:auto;max-height:calc(100vh - 110px);border-radius:12px;background:oklch(30% .03 290);padding:16px}
@@ -166,7 +166,7 @@ document.getElementById('disc').addEventListener('input',e=>{S.disc=Math.max(0,+
 
 // catalog
 const cats=[...new Set(CAT.map(x=>x.cat))];
-const PKG={A00:['A01','A02','A03','A05','A06']};// 套裝內含項目
+const PKG={A00:['A01','A02','A03','A05','A06'],B00:['B01','B02','B03','B04','B05']};// 套裝內含項目
 const inPkg=id=>Object.keys(PKG).find(p=>S.sel[p]&&PKG[p].includes(id));
 const pkgOff=p=>PKG[p].filter(c=>!S.sel[c]).reduce((a,c)=>a+(byId[c].qty||0)*(byId[c].price||0),0);
 const amt=(it,s)=>{if(PKG[it.id])return Math.max(0,(+s.price||0)-pkgOff(it.id));if(inPkg(it.id))return 0;return it.pkg?(+s.price||0):(+s.qty||0)*(+s.price||0)};
